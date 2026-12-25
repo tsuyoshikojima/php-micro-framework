@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Database\MySQLWrapper;
 
+// クラスのオートロード
 spl_autoload_register(function (string $class): void {
     $file = __DIR__ . '/'
         . str_replace('\\', '/', $class)
@@ -14,9 +15,19 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
+$opts = getopt('', ['migrate']);
+
 $mysqli = new MySQLWrapper();
 
-$mysqli->set_charset('utf8mb4');
+if (isset($opts['migrate'])) {
+    echo 'Database migration enabled.' . PHP_EOL;
+
+    require_once __DIR__ . '/setup.php';
+    
+    setupDatabase($mysqli);
+
+    echo 'Database migration ended.' . PHP_EOL;
+}
 
 $charset = $mysqli->get_charset();
 
@@ -25,18 +36,16 @@ if ($charset === null) {
 }
 
 printf(
-    "Database: %s\n",
-    $mysqli->getDatabaseName()
+    "%s's charset: %s.%s",
+    $mysqli->getDatabaseName(),
+    $charset->charset,
+    PHP_EOL
 );
 
 printf(
-    "Charset: %s\n",
-    $charset->charset
-);
-
-printf(
-    "Collation: %s\n",
-    $charset->collation
+    "collation: %s.%s",
+    $charset->collation,
+    PHP_EOL
 );
 
 $mysqli->close();
