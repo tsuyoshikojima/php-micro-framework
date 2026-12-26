@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Database\MySQLWrapper;
+namespace Database;
 
 function setupDatabase(MySQLWrapper $mysqli): void
 {
@@ -20,6 +20,18 @@ function setupDatabase(MySQLWrapper $mysqli): void
             transmission VARCHAR(20),
             engine VARCHAR(20),
             status VARCHAR(10)
+        );
+    ");
+
+    $mysqli->query("
+        CREATE TABLE IF NOT EXISTS car_parts(
+            id INT PRIMARY KEY AUTO_INCREMENT,
+            carID INT NOT NULL,
+            name VARCHAR(50),
+            description VARCHAR(255),
+            price FLOAT,
+            quantityInStock INT,
+            FOREIGN KEY (carID) REFERENCES cars(id)
         );
     ");
 
