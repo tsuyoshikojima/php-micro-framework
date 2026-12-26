@@ -4,36 +4,28 @@ declare(strict_types=1);
 
 namespace Database;
 
+use RuntimeException;
+
 function setupDatabase(MySQLWrapper $mysqli): void
 {
-    // php8.1以降はデフォルトで mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    // つまりクエリ失敗時に例外をスローする
-    $mysqli->query("
-        CREATE TABLE IF NOT EXISTS cars (
-            id INT PRIMARY KEY AUTO_INCREMENT,
-            make VARCHAR(50),
-            model VARCHAR(50),
-            year INT,
-            color VARCHAR(20),
-            price FLOAT,
-            mileage FLOAT,
-            transmission VARCHAR(20),
-            engine VARCHAR(20),
-            status VARCHAR(10)
-        );
-    ");
+    $files = [
+        'cars-setup.sql',
+        'car-parts-setup.sql',
+    ];
 
-    $mysqli->query("
-        CREATE TABLE IF NOT EXISTS car_parts(
-            id INT PRIMARY KEY AUTO_INCREMENT,
-            carID INT NOT NULL,
-            name VARCHAR(50),
-            description VARCHAR(255),
-            price FLOAT,
-            quantityInStock INT,
-            FOREIGN KEY (carID) REFERENCES cars(id)
-        );
-    ");
+    foreach ($files as $file) {
+        $path = __DIR__ . '/Examples/' . $file;
 
-    echo 'Successfully ran all SQL setup queries.';
+        $sql = file_get_contents($path);
+
+        if ($sql === false) {
+            throw new RuntimeException(
+                "Failed to read SQL file: {$file}"
+            );
+        }
+
+        $mysqli->query($sql);
+
+        echo "Successfully executed: {$file}" . PHP_EOL;
+    }
 }
