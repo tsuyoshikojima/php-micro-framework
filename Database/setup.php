@@ -8,19 +8,36 @@ use RuntimeException;
 
 function setupDatabase(MySQLWrapper $mysqli): void
 {
-    $files = [
+    $carFiles = [
         'cars-setup.sql',
-        'car-parts-setup.sql',
+        'car-parts-setup.sql'
     ];
 
+    $blogFiles = [
+        'users.sql',
+        'posts.sql',
+        'comments.sql',
+        'comment-likes.sql',
+        'post-likes.sql'
+    ];
+
+    executeSqlFiles($mysqli, 'Cars', $carFiles);
+    executeSqlFiles($mysqli, 'BlogBook', $blogFiles);
+}
+
+function executeSqlFiles(
+    MySQLWrapper $mysqli,
+    string $directory,
+    array $files
+): void {
     foreach ($files as $file) {
-        $path = __DIR__ . '/Examples/' . $file;
+        $path = __DIR__ . "/Examples/{$directory}/{$file}";
 
         $sql = file_get_contents($path);
 
         if ($sql === false) {
             throw new RuntimeException(
-                "Failed to read SQL file: {$file}"
+                "Failed to read SQL file: {$path}"
             );
         }
 
