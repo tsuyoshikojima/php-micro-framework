@@ -14,15 +14,27 @@ function setupDatabase(MySQLWrapper $mysqli): void
     ];
 
     $blogFiles = [
+        //課題①
         'users.sql',
         'posts.sql',
         'comments.sql',
         'comment-likes.sql',
-        'post-likes.sql'
+        'post-likes.sql',
+        // 課題②
+        'categories.sql',
+        'tags.sql',
+        'post-tags.sql',
+        'user-settings.sql',
+    ];
+
+    $blogUpdates = [
+        'alter-users.sql',
+        'alter-posts.sql'
     ];
 
     executeSqlFiles($mysqli, 'Cars', $carFiles);
     executeSqlFiles($mysqli, 'BlogBook', $blogFiles);
+    executeSqlFiles($mysqli, 'BlogBook/Updates', $blogUpdates);
 }
 
 function executeSqlFiles(
