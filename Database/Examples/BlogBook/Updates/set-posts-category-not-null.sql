@@ -1,0 +1,2 @@
+ALTER TABLE posts
+    MODIFY COLUMN category_id INT NOT NULL;
