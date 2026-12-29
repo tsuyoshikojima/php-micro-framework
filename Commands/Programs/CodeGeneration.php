@@ -11,35 +11,43 @@ use Exception;
 class CodeGeneration extends AbstractCommand
 {
     protected static ?string $alias = 'code-gen';
-    protected static bool $requiredCommandValue = false;
+    protected static bool $requiredCommandValue = true;
 
     public static function getArguments(): array
     {
         return [
-            new Argument('generate-command')
-                ->description('Generate and register a new command using a kebab-case name (e.g. db-wipe).')
-                ->required(false),
+            new Argument('name')
+                ->description('Name of the resource to generate.')
+                ->required(true),
         ];
     }
 
     public function execute(): int
     {
-        $newCommand = $this->getArgumentValue('generate-command');
+        $codeGenType = $this->getCommandValue();
+        $argumentValue = $this->getArgumentValue('name');
+        $this->log('Generating code for.......' . $codeGenType);
 
-        if (!is_string($newCommand) ||
-            preg_match('/^[a-z]+(?:-[a-z]+)*$/D', $newCommand) !== 1) {
-            throw new Exception('Invalid command name.');
+        if ($codeGenType === 'migration') {
+            $this->generateMigrationFile($argumentValue);
+        } elseif ($codeGenType === 'command') {
+            $this->generateCommandFile($argumentValue);
+        } else {
+            throw new Exception("Unknown code generation type: {$codeGenType}");
         }
 
-        $className = $this->toPascalCase($newCommand);
-        $template = $this->generateTemplate($className, $newCommand);
+        return 0;
+    }
+
+    private function generateCommandFile(string $name): void
+    {
+        $className = $this->toPascalCase($name);
+        $template = $this->generateTemplate($className, $name);
 
         $this->createCommandFile($className, $template);
         $this->registerCommand($className);
 
         $this->log("Command {$className} generated successfully.");
-
-        return 0;
     }
 
     private function generateTemplate(string $className, string $alias): string
@@ -107,8 +115,52 @@ class CodeGeneration extends AbstractCommand
         }
     }
 
+    private function generateMigrationFile(string $migrationName): void
+    {
+        $filename = sprintf('%s-%s-%s.php', date('Y-m-d'), time(), $migrationName);
+
+        $migrationContent = $this->getMigrationContent($migrationName);
+
+        $path = dirname(__DIR__, 2) . '/Database/Migrations/' . $filename;
+
+        if (file_put_contents($path, $migrationContent) === false) {
+            throw new Exception(
+                "Failed to create migration file: {$filename}"
+            );
+        }
+
+        $this->log("Migration {$filename} generated successfully.");
+    }
+
+    private function getMigrationContent(string $migrationName): string
+    {
+        $className = $this->toPascalCase($migrationName);
+
+        return <<<MIGRATION
+        <?php
+        namespace Database\Migrations;
+
+        use Database\SchemaMigration;
+
+        class {$className} implements SchemaMigration
+        {
+            public function up(): array
+            {
+                // マイグレーションロジックをここに追加してください
+                return [];
+            }
+
+            public function down(): array
+            {
+                // ロールバックロジックを追加してください
+                return [];
+            }
+        }
+        MIGRATION;
+    }
+
     private function toPascalCase(string $name): string
     {
-        return str_replace('-', '', ucwords($name, '-'));
+        return str_replace(' ', '', ucwords(str_replace(['-', '_'], ' ', $name)));
     }
 }
