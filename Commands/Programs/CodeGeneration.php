@@ -117,7 +117,7 @@ class CodeGeneration extends AbstractCommand
 
     private function generateMigrationFile(string $migrationName): void
     {
-        $filename = sprintf('%s-%s-%s.php', date('Y-m-d'), time(), $migrationName);
+        $filename = sprintf('%s_%s_%s.php', date('Y-m-d'), time(), $migrationName);
 
         $migrationContent = $this->getMigrationContent($migrationName);
 
