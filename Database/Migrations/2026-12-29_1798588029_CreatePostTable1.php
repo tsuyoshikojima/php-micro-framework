@@ -15,7 +15,7 @@ class CreatePostTable1 implements SchemaMigration
                 created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                 user_id BIGINT NOT NULL,
-                FOREIGN KEY user_id REFERENCES users(user_id) ON DELETE CASCADE
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             )"
         ];
     }
