@@ -48,7 +48,7 @@ class Migrate extends AbstractCommand
                     $rollback,
                     FILTER_VALIDATE_INT,
                     [
-                        'option' => [
+                        'options' => [
                             'min_range' => 1
                         ]
                     ]
@@ -61,9 +61,7 @@ class Migrate extends AbstractCommand
 
             $this->log('Running rollback ....');
 
-            for ($i = 0; $i < $rollback; $i++) {
-                $this->rollback();
-            }
+            $this->rollback($rollback);
         }
 
         return 0;
@@ -76,7 +74,7 @@ class Migrate extends AbstractCommand
         $mysqli = new MySQLWrapper();
 
         $mysqli->query('
-            CREATE TABLE IF NOT EXIST migrations (
+            CREATE TABLE IF NOT EXISTS migrations (
                 id INT PRIMARY KEY AUTO_INCREMENT,
                 filename VARCHAR(255) NOT NULL
             );
@@ -92,7 +90,7 @@ class Migrate extends AbstractCommand
         $lastMigration = $this->getLastMigration();
         $allMigrations = $this->getAllMigrationFiles();
 
-        $startIndex = $lastMigration ? array_search($lastMigration, $allMigrations) : 0;
+        $startIndex = $lastMigration ? array_search($lastMigration, $allMigrations) + 1 : 0;
 
         for ($i = $startIndex; $i < count($allMigrations); $i++) {
             $filename = $allMigrations[$i];
@@ -118,7 +116,7 @@ class Migrate extends AbstractCommand
 
     private function getClassnameFromMigrationFilename(string $filename): string
     {
-        if (preg_match('/([^_]+\.php/', $filename, $matches)) {
+        if (preg_match('/([^_]+)\.php$/', $filename, $matches)) {
             return sprintf("%s\%s", 'Database\Migrations', $matches[1]);
         } else {
             throw new Exception("Unexpected migration filename format: " . $filename);
@@ -179,5 +177,60 @@ class Migrate extends AbstractCommand
     private function rollback(int $n = 1): void 
     {
         $this->log("Rolling back {$n} migration(s)...\n");
+
+        $lastMigration = $this->getLastMigration();
+
+        if ($lastMigration === null) {
+            $this->log('No migrations to rollback.');
+            return;
+        }
+
+        $allMigrations = $this->getAllMigrationFiles();
+
+        $lastMigrationIndex = array_search($lastMigration, $allMigrations);
+
+        // DBに適用履歴があるのにファイルが存在しない場合
+        if ($lastMigrationIndex === false) {
+            throw new Exception("Migration file not found: {$lastMigration}");
+        }
+
+        $count = 0;
+
+        for ($i = $lastMigrationIndex; $count < $n && $i >= 0; $i--) {
+            $filename = $allMigrations[$i];
+
+            require_once $filename;
+
+            $this->log("Rolling back: {$filename}");
+
+            $migrationClass = $this->getClassnameFromMigrationFilename($filename);
+            $migration = new $migrationClass();
+
+            $queries = $migration->down();
+
+            if (empty($queries)) {
+                throw new Exception("No rollback queries defined for {$migrationClass}.");
+            }
+
+            $this->processQueries($queries);
+            $this->removeMigration($filename);
+
+            $count++;
+        }
+
+        $this->log("Rollback completed.\n");
+    }
+
+    private function removeMigration(string $filename): void
+    {
+        $mysqli = new MySQLWrapper();
+
+        $statement = $mysqli->prepare('
+            DELETE FROM migrations WHERE filename = ?
+        ');
+
+        $statement->bind_param('s', $filename);
+        $statement->execute();
+        $statement->close();
     }
 }
