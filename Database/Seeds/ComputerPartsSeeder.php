@@ -3,6 +3,7 @@
 namespace Database\Seeds;
 
 use Database\AbstractSeeder;
+use Faker\Factory;
 
 class ComputerPartsSeeder extends AbstractSeeder {
     protected ?string $tableName = 'computer_parts';
@@ -65,72 +66,44 @@ class ComputerPartsSeeder extends AbstractSeeder {
         ]
     ];
 
+    private const PART_BRANDS = [
+        'CPU' => ['Intel', 'AMD'],
+        'GPU' => ['NVIDIA', 'AMD', 'Intel'],
+        'SSD' => ['Samsung', 'Crucial', 'Western Digital'],
+        'RAM' => ['Corsair', 'Kingston', 'Crucial'],
+    ];
+
     public function createRowData(): array {
-        return [
-            [
-                'Ryzen 9 5900X',
-                'CPU',
-                'AMD',
-                '100-000000061',
-                '2020-11-05',
-                'A high-performance 12-core processor.',
-                90,
-                549.99,
-                0.05,
-                105.0,
-                0.04,
-                0.04,
-                0.005,
-                5
-            ],
-            [
-                'GeForce RTX 3080',
-                'GPU',
-                'NVIDIA',
-                '10G-P5-3897-KR',
-                '2020-09-17',
-                'A powerful gaming GPU with ray tracing support.',
-                93,
-                699.99,
-                0.04,
-                320.0,
-                0.285,
-                0.112,
-                0.05,
-                5
-            ],
-            [
-                'Samsung 970 EVO SSD',
-                'SSD',
-                'Samsung',
-                'MZ-V7E500BW',
-                '2018-04-24',
-                'A fast NVMe M.2 SSD with 500GB storage.',
-                88,
-                79.99,
-                0.02,
-                5.7,
-                0.08,
-                0.022,
-                0.0023,
-                5
-            ],
-            [
-                'Corsair Vengeance LPX 16GB',
-                'RAM',
-                'Corsair',
-                'CMK16GX4M2B3200C16',
-                '2015-08-10',
-                'A DDR4 memory kit operating at 3200MHz.',
-                85,
-                69.99,
-                0.03,
-                1.2,
-                0.137,
-                0.03,
-                0.007,
-                7
-            ]
-        ];
+        $faker = Factory::create();
+        $rows = [];
+
+        for ($i = 0; $i < 10000; $i++) {
+            $type = $faker->randomElement(
+                array_keys(self::PART_BRANDS)
+            );
+
+            $brand = $faker->randomElement(
+                self::PART_BRANDS[$type]
+            );
+
+            $rows[] = [
+                $faker->bothify('Part-????-####'),
+                $type,
+                $brand,
+                $faker->bothify('??-########'),
+                $faker->date(),
+                $faker->sentence(),
+                $faker->numberBetween(1, 100),
+                $faker->randomFloat(2, 10, 3000),
+                $faker->randomFloat(2, 0.01, 0.1),
+                $faker->randomFloat(2, 1, 500),
+                $faker->randomFloat(4, 0.01, 0.5),
+                $faker->randomFloat(4, 0.01, 0.5),
+                $faker->randomFloat(4, 0.001, 0.2),
+                $faker->numberBetween(1, 15)
+            ];
+        }
+
+        return $rows;
     }
 }

@@ -63,5 +63,3 @@ class Seed extends AbstractCommand
         $this->log('Seeding completed.');
     }
 }
-
-
