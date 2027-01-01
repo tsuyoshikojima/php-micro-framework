@@ -42,3 +42,17 @@ foreach ($studentsData as $student) {
     $insertQuery = "INSERT INTO students (name, age, major) VALUES ('$student[0]', $student[1], '$student[2]')";
     $mysqli->query($insertQuery);
 }
+
+function displayStudent(mysqli $mysqli): void
+{
+    $result = $mysqli->query('SELECT * FROM students ORDER BY id');
+
+    while ($row = $result->fetch_assoc()) {
+        printf(
+            "ID: %s, Name: %s, Age: %s, Major: %s%s",
+            $row['id'], $row['name'], $row['age'], $row['major']
+        );
+    }
+
+    $result->free();
+}
