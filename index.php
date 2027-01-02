@@ -33,15 +33,20 @@ if (!isset($routes[$path])) {
     exit('404 Not Found');
 }
 
-$view = $routes[$path];
+try {
+    $renderer = $routes[$path]();
 
-$viewPath = __DIR__ . "/Views/{$view}.php";
+    $content = $renderer->getContent();
 
-if (!is_file($viewPath)) {
+    foreach ($renderer->getFields() as $name => $value) {
+        header("{$name}: {$value}");
+    }
+
+    echo $content;
+
+} catch (Throwable $e) {
+    error_log($e->getMessage());
+
     http_response_code(500);
-    exit('500 Internal Server Error');
+    echo '500 Internal Server Error';
 }
-
-require __DIR__ . '/Views/layout/header.php';
-require $viewPath;
-require __DIR__ . '/Views/layout/footer.php';
